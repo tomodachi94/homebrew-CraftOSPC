@@ -1,0 +1,32 @@
+name: Check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Homebrew
+        uses: Homebrew/actions/setup-homebrew@master
+
+      - name: Get list of local casks
+        id: list_casks
+        run: |
+          CASKS=$(find Casks -name '*.rb' -exec basename {} .rb \;)
+          echo "Found casks:"
+          echo "$CASKS"
+          echo "casks=$CASKS" >> $GITHUB_OUTPUT
+
+      - name: Test installation of each cask from local tap directory
+        run: |
+          set -e
+          for cask in ${{ steps.list_casks.outputs.casks }}; do
+            echo "Installing $cask"
+            brew install --cask "./Casks/$cask.rb"
+          done
